@@ -186,6 +186,18 @@ class LinuxPowerSourceTest {
     }
 
     @Test
+    void testManufactureDateInvalid() {
+        Map<LinuxPowerSource.Prop, String> props = sampleProps();
+        props.put(LinuxPowerSource.Prop.POWER_SUPPLY_MANUFACTURE_YEAR, "2021");
+        props.put(LinuxPowerSource.Prop.POWER_SUPPLY_MANUFACTURE_MONTH, "15");
+        props.put(LinuxPowerSource.Prop.POWER_SUPPLY_MANUFACTURE_DAY, "31");
+
+        LinuxPowerSource ps = LinuxPowerSource.buildPowerSource("BAT0", props, false);
+
+        assertThat(ps.getManufactureDate(), is(nullValue()));
+    }
+
+    @Test
     void testTimeRemainingDischarging() {
         Map<LinuxPowerSource.Prop, String> props = sampleProps();
         // TIME_TO_EMPTY_NOW in seconds

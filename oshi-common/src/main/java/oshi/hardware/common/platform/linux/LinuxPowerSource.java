@@ -7,6 +7,7 @@ package oshi.hardware.common.platform.linux;
 import static oshi.util.Constants.UNKNOWN;
 
 import java.io.File;
+import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -337,7 +338,14 @@ public class LinuxPowerSource extends AbstractPowerSource {
         int month = ParseUtil.parseIntOrDefault(props.get(Prop.POWER_SUPPLY_MANUFACTURE_MONTH), -1);
         int day = ParseUtil.parseIntOrDefault(props.get(Prop.POWER_SUPPLY_MANUFACTURE_DAY), -1);
         @Nullable
-        LocalDate psManufactureDate = (year > 0 && month > 0 && day > 0) ? LocalDate.of(year, month, day) : null;
+        LocalDate psManufactureDate = null;
+        if (year > 0 && month > 0 && day > 0) {
+            try {
+                psManufactureDate = LocalDate.of(year, month, day);
+            } catch (DateTimeException e) {
+                // Malformed date from the battery: leave it null
+            }
+        }
 
         return new LinuxPowerSource(psName, psDeviceName, psRemainingCapacityPercent, psTimeRemainingEstimated,
                 psTimeRemainingInstant, psPowerUsageRate, psVoltage, psAmperage, psPowerOnLine, psCharging,
