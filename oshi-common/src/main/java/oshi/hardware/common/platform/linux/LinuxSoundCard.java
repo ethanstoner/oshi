@@ -7,7 +7,8 @@ package oshi.hardware.common.platform.linux;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
@@ -29,6 +30,9 @@ class LinuxSoundCard extends AbstractSoundCard {
     private static final String CARD_FOLDER = "card";
     private static final String CARDS_FILE = "cards";
     private static final String ID_FILE = "id";
+    // The first of a card's two lines, as in " 0 [PCH ]: HDA-Intel - HDA Intel PCH". The second is a longer
+    // name, which may repeat the card's ID and contain colons.
+    private static final Pattern CARD_LINE = Pattern.compile("\\s*\\d+ \\[([^\\]\\s]*)\\s*\\]:(.*)");
 
     /**
      * Constructor for LinuxSoundCard.
@@ -128,17 +132,14 @@ class LinuxSoundCard extends AbstractSoundCard {
      * @return The name of the sound card.
      */
     static String getCardName(File file, String asoundPath) {
-        String cardName = "Not Found..";
-        Map<String, String> cardNamePairs = FileUtil.getKeyValueMapFromFile(new File(asoundPath, CARDS_FILE).getPath(),
-                ":");
         String cardId = FileUtil.getStringFromFile(new File(file, ID_FILE).getPath());
-        for (Map.Entry<String, String> entry : cardNamePairs.entrySet()) {
-            if (entry.getKey().contains(cardId)) {
-                cardName = entry.getValue();
-                return cardName;
+        for (String line : FileUtil.readFile(new File(asoundPath, CARDS_FILE).getPath(), false)) {
+            Matcher m = CARD_LINE.matcher(line);
+            if (m.matches() && m.group(1).equals(cardId)) {
+                return m.group(2).trim();
             }
         }
-        return cardName;
+        return "Not Found..";
     }
 
     /**

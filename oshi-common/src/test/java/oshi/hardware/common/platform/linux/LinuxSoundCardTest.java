@@ -160,6 +160,35 @@ class LinuxSoundCardTest {
         assertThat(name, is("Not Found.."));
     }
 
+    @Test
+    void testGetCardNameUsbLongName(@TempDir Path tempDir) throws IOException {
+        // The second line of a USB card repeats its name, then gives a bus path that contains colons
+        String name = cardName(tempDir, "Headset", """
+                 0 [Headset        ]: USB-Audio - Logitech USB Headset
+                                      Logitech Inc. Logitech USB Headset at usb-0000:00:14.0-2, full speed
+                """);
+        assertThat(name, is("USB-Audio - Logitech USB Headset"));
+    }
+
+    @Test
+    void testGetCardNameIdPrefixOfAnother(@TempDir Path tempDir) throws IOException {
+        // The kernel adds a suffix to the ID of a second card that would have the same one
+        String cards = """
+                 0 [Headset        ]: USB-Audio - Logitech USB Headset
+                 1 [Headset_1      ]: USB-Audio - Plantronics Headset
+                """;
+        assertThat(cardName(tempDir, "Headset", cards), is("USB-Audio - Logitech USB Headset"));
+        assertThat(cardName(tempDir, "Headset_1", cards), is("USB-Audio - Plantronics Headset"));
+    }
+
+    private static String cardName(Path asound, String id, String cards) throws IOException {
+        Path card = asound.resolve("card-" + id);
+        Files.createDirectories(card);
+        writeFile(card.resolve("id"), id);
+        writeFile(asound.resolve("cards"), cards);
+        return LinuxSoundCard.getCardName(card.toFile(), asound.toString());
+    }
+
     // -------------------------------------------------------------------------
     // getSoundCards (integration)
     // -------------------------------------------------------------------------
